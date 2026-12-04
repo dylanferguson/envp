@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import http from "node:http";
 
 // Same length as the production token (openssl rand -hex 24).
 const originToken = process.env.X_ORIGIN_TOKEN || "0123456789abcdef".repeat(3);
@@ -37,6 +38,27 @@ try {
   assert.equal(bare.status, 403);
   assertSecurityHeaders(bare, "403 bare");
   assert.equal((await create({ "X-Origin-Token": "not-the-token" })).status, 403);
+
+  // *.fly.dev is rejected with 403 even with a valid origin token.
+  // Use node:http because Fetch forbids setting a custom Host header.
+  const flyDev = await new Promise((resolve, reject) => {
+    const req = http.request(
+      {
+        host: "127.0.0.1",
+        port: 8080,
+        path: "/",
+        headers: { Host: "envp.fly.dev", "X-Origin-Token": originToken },
+      },
+      (res) => {
+        res.resume();
+        resolve({ status: res.statusCode, headers: new Headers(res.headers) });
+      },
+    );
+    req.on("error", reject);
+    req.end();
+  });
+  assert.equal(flyDev.status, 403);
+  assertSecurityHeaders(flyDev, "403 fly.dev");
 
   // /open/ trailing slash and security headers including conditional HSTS.
   const openSlash = await fetch("http://127.0.0.1:8080/open/", {

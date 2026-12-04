@@ -10,6 +10,20 @@ import (
 	"testing"
 )
 
+func TestConfigDefaults(t *testing.T) {
+	for _, key := range []string{"PORT", "INTERNAL_PORT", "DB_PATH", "PUBLIC_ORIGIN", "LISTEN_HOST"} {
+		t.Setenv(key, "")
+		_ = os.Unsetenv(key)
+	}
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig: %v", err)
+	}
+	if cfg.port != 8080 || cfg.internalPort != 9090 || cfg.dbPath != "./data/shares.db" || cfg.listenHost != "" || cfg.http.PublicOrigin != "" {
+		t.Fatalf("unexpected defaults: %+v", cfg)
+	}
+}
+
 func TestConfig(t *testing.T) {
 	for _, tc := range []struct {
 		name, key, value string
