@@ -1,7 +1,7 @@
 # Change app and PUBLIC_ORIGIN together if deploying under another name.
 # Behind Cloudflare, PUBLIC_ORIGIN must be the proxied hostname, not *.fly.dev.
 app = "envp"
-primary_region = "syd"
+primary_region = "sin"
 kill_signal = "SIGTERM"
 kill_timeout = 15
 container = "envp"
