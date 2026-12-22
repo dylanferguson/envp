@@ -1,0 +1,102 @@
+[tools]
+go = "1.27.1"
+node = "24"
+pnpm = "11.27.0"
+golangci-lint = "2"
+shellcheck = "latest"
+zizmor = "latest"
+watchexec = "latest"
+
+[tools."github:antithesishq/bombadil"]
+version = "0.7.10"
+rename_exe = "bombadil"
+platforms.darwin-aarch64 = { asset_pattern = "bombadil-aarch64-darwin", checksum = "sha256:3d7866e2e8356390a0f2560853e3c775839f8c8ff648c9552c0105f7f78d1d72" }
+platforms.linux-aarch64 = { asset_pattern = "bombadil-aarch64-linux", checksum = "sha256:67ee0099c287aba90cfee37b317312678277f51a1b2986c49e339b1509509e73" }
+platforms.linux-x64 = { asset_pattern = "bombadil-x86_64-linux", checksum = "sha256:6f2664ca7d4067017b4efb26db5c29d6dcfecdc78131f96989d336f12420cc1b" }
+
+[env]
+GOTOOLCHAIN = "local"
+_.path = ["{{config_root}}/node_modules/.bin"]
+
+[hooks]
+postinstall = "[ -d .git ] && git config core.hooksPath .githooks || true"
+
+[tasks.install]
+description = "Install frontend dependencies"
+sources = ["package.json", "pnpm-lock.yaml"]
+outputs = ["node_modules/.modules.yaml"]
+run = "pnpm install --frozen-lockfile"
+
+[tasks."dev:web"]
+description = "Run Vite dev server on :5173"
+depends = ["install"]
+run = "vp dev"
+
+[tasks."dev:api"]
+description = "Run Go API on :8080, restarting on Go changes"
+run = "watchexec -r -w cmd -w internal -w go.mod -w go.sum -e go,mod,sum -- go run ./cmd/envp"
+
+[tasks.dev]
+description = "Run Vite UI (:5173) and Go API (:8080) with live reload"
+depends = ["dev:web", "dev:api"]
+
+[tasks.check]
+description = "Frontend checks, golangci-lint, shellcheck, and zizmor"
+depends = ["install"]
+run = """
+vp check
+golangci-lint run
+shellcheck deploy/nginx/write-origin-token.sh deploy/nginx/entrypoint.sh .githooks/pre-commit
+zizmor --offline .github/workflows
+"""
+
+[tasks.unit-tests]
+description = "Frontend unit tests and Go tests"
+depends = ["install"]
+run = "vp test run && go test -race ./..."
+
+[tasks.build-api]
+description = "Build Go API binary in dist/envp"
+run = 'CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X main.commit=${GIT_COMMIT:-$(git rev-parse HEAD)}" -o dist/envp ./cmd/envp'
+
+[tasks.build-images]
+description = "Build envp:local and envp-nginx:local container images"
+run = 'GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse HEAD)}" docker compose build'
+
+[tasks.smoke-tests]
+description = "Smoke-test both container images"
+run = """
+if [ -z "${SKIP_IMAGE_BUILD:-}" ]; then mise run build-images; fi
+node scripts/smoke-container.mjs && node scripts/smoke-nginx.mjs
+"""
+
+[tasks.e2e-tests]
+description = "Run Playwright against docker compose (nginx + API)"
+depends = ["install"]
+run = """
+if [ -z "${SKIP_IMAGE_BUILD:-}" ]; then mise run build-images; fi
+playwright test "$@"
+"""
+
+[tasks.fuzz-tests]
+description = "Bombadil explores the UI from 'mise run dev', using your installed Chrome"
+run = """
+url=http://127.0.0.1:5173/
+if ! curl -sf -o /dev/null "$url"; then
+  echo "No UI at $url. Run 'mise run dev' first." >&2
+  exit 1
+fi
+if [ $# -eq 0 ]; then set -- --time-limit 2m; fi
+bombadil browser test --headless \
+  --output-path "$MISE_CONFIG_ROOT/test-results/bombadil" --output-path-overwrite \
+  "$@" "$url"
+"""
+
+[tasks.install-browsers]
+description = "Install Playwright browsers"
+depends = ["install"]
+run = "playwright install --with-deps --only-shell"
+
+[tasks.compose-up]
+description = "Build and run nginx + API in docker compose"
+run = 'GIT_COMMIT="${GIT_COMMIT:-$(git rev-parse HEAD)}" docker compose up --build'

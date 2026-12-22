@@ -1,6 +1,11 @@
 services:
   envp:
-    image: envp:nix # build-images
+    image: envp:local
+    build:
+      context: .
+      dockerfile: deploy/envp.Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
     environment:
       PORT: "8081"
       LISTEN_HOST: "127.0.0.1"
@@ -12,7 +17,12 @@ services:
     restart: unless-stopped
     stop_grace_period: 15s
   nginx:
-    image: envp-nginx:nix
+    image: envp-nginx:local
+    build:
+      context: .
+      dockerfile: deploy/nginx.Dockerfile
+      args:
+        GIT_COMMIT: ${GIT_COMMIT:-unknown}
     environment:
       X_ORIGIN_TOKEN: ${X_ORIGIN_TOKEN:-envp-dev-token}
     network_mode: service:envp

@@ -9,7 +9,7 @@ workflows:
         - 'actions/cache@v5.1.0'
         - 'actions/checkout@v6.1.0'
         - 'actions/upload-artifact@v7.0.1'
-        - 'determinatesystems/determinate-nix-action@v3.24.2'
+        - 'jdx/mise-action@v5.6.2'
         - 'superfly/flyctl-actions@1.6'
 dependencies:
     'actions/cache@v5.1.0':
@@ -27,18 +27,11 @@ dependencies:
         commit: 'sha1-043fb46d1a93c77aae656e7c1c64a875d1fc6a0a'
         owner_id: 44036562
         repo_id: 192625955
-    'determinatesystems/determinate-nix-action@v3.24.2':
-        ref: 'v3.24.2'
-        commit: 'sha1-16f94ba7aae399b9f9077c254b6719ec6de7e3e3'
-        owner_id: 80991770
-        repo_id: 983748827
-        uses:
-            - 'determinatesystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e'
-    'determinatesystems/nix-installer-action@9383ce2bf08796b65508822f5982f49151badc4e':
-        ref: 'main'
-        commit: 'sha1-9383ce2bf08796b65508822f5982f49151badc4e'
-        owner_id: 80991770
-        repo_id: 588678074
+    'jdx/mise-action@v5.6.2':
+        ref: 'v5.6.2'
+        commit: 'sha1-409a78585f16b1cb5a75497118d8054c35839b01'
+        owner_id: 216188
+        repo_id: 738284564
     'superfly/flyctl-actions@1.6':
         ref: '1.6'
         commit: 'sha1-ed8efb33836e8b2096c7fd3ba1c8afe303ebbff1'
