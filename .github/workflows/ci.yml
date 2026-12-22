@@ -15,40 +15,34 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        shell: devenv shell -- bash -eo pipefail {0}
     steps:
       - uses: actions/checkout@v6.1.0
         with:
           persist-credentials: false
-      - uses: DeterminateSystems/determinate-nix-action@v3.24.2
-      # devenv from the same nixpkgs revision as flake.lock and devenv.yaml.
-      - run: nix profile add "github:NixOS/nixpkgs/$(jq -r .nodes.nixpkgs.locked.rev flake.lock)#devenv"
-        shell: bash
+      - uses: jdx/mise-action@v5.6.2
       - uses: actions/cache@v5.1.0
         with:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
             ~/.cache/golangci-lint
-          key: ${{ runner.os }}-go-${{ hashFiles('go.sum', '.golangci.yml', 'devenv.lock') }}
+          key: ${{ runner.os }}-go-${{ hashFiles('go.sum', '.golangci.yml', 'mise.toml') }}
           restore-keys: |
             ${{ runner.os }}-go-
       - uses: actions/cache@v5.1.0
         with:
           path: ~/.cache/ms-playwright
           key: ${{ runner.os }}-playwright-${{ hashFiles('pnpm-lock.yaml') }}
-      - run: check
-      - run: unit-tests
-      - run: build-images
-      - run: playwright install --only-shell
-      - run: e2e-tests
+      - run: mise run check
+      - run: mise run unit-tests
+      - run: mise run build-images
+      - run: mise exec -- playwright install --only-shell
+      - run: mise run e2e-tests
         env:
           SKIP_IMAGE_BUILD: "1"
       - run: docker compose -p envp-e2e down --volumes --remove-orphans
         if: always()
-      - run: smoke-tests
+      - run: mise run smoke-tests
         env:
           SKIP_IMAGE_BUILD: "1"
       - uses: actions/upload-artifact@v7.0.1
@@ -61,8 +55,8 @@ jobs:
       - run: |
           image="registry.fly.io/envp:${GITHUB_SHA}"
           nginx_image="registry.fly.io/envp:nginx-${GITHUB_SHA}"
-          docker tag envp:nix "$image"
-          docker tag envp-nginx:nix "$nginx_image"
+          docker tag envp:local "$image"
+          docker tag envp-nginx:local "$nginx_image"
           flyctl auth docker
           docker push "$image"
           docker push "$nginx_image"

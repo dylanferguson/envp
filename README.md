@@ -19,21 +19,22 @@
 
 ## Run locally
 
-Install [Nix](https://docs.determinate.systems/) and [devenv](https://devenv.sh/getting-started/) (`nix profile add nixpkgs#devenv`), then start the UI and API:
+Install [mise](https://mise.jdx.dev/), then install the toolchain and start the UI and API:
 
 ```bash
-devenv up
+mise install
+mise run dev
 ```
 
-UI on [http://127.0.0.1:5173](http://127.0.0.1:5173), API on `:8080`. This talks to Go directly and has no per-IP cap. `devenv shell` gives you the toolchain and these commands: `check` (lint, including zizmor on the GitHub Actions workflows), `unit-tests`, `e2e-tests`, `smoke-tests`, `fuzz-tests`, `build-api` and `build-images`. `fuzz-tests` runs [Bombadil](https://github.com/antithesishq/bombadil) against the UI from `devenv up` for two minutes, or with the flags you pass, such as `fuzz-tests --time-limit 10m`. It needs Chrome installed. With direnv, run `direnv allow` to enter the shell automatically.
+UI on [http://127.0.0.1:5173](http://127.0.0.1:5173), API on `:8080`. This talks to Go directly and has no per-IP cap. `mise tasks` lists the available tasks: `check` (lint, including shellcheck and zizmor on the GitHub Actions workflows), `unit-tests`, `e2e-tests`, `smoke-tests`, `fuzz-tests`, `build-api` and `build-images`. `fuzz-tests` runs [Bombadil](https://github.com/antithesishq/bombadil) against the UI from `mise run dev` for two minutes, or with the flags you pass, such as `mise run fuzz-tests -- --time-limit 10m`. It needs Chrome installed. `mise install` also configures git to run `mise run check` as a pre-commit hook via `.githooks/`.
 
 ## Containers
 
 ```bash
-devenv shell compose-up
+mise run compose-up
 ```
 
-Nix builds both images (`flake.nix`) and loads them into Docker as `envp:nix` and `envp-nginx:nix`. On macOS this needs a Linux builder, such as the one in [Determinate Nix](https://docs.determinate.systems/determinate-nix/linux-builder/).
+Docker Compose builds both images (`deploy/envp.Dockerfile` and `deploy/nginx.Dockerfile`) as `envp:local` and `envp-nginx:local` and starts them together.
 
 App on [http://127.0.0.1:8080](http://127.0.0.1:8080). nginx serves the UI, rate-limits creates and reads, and proxies `/api` to Go on loopback `:8081`. SQLite lives on the named `envp-data` volume.
 

@@ -9,9 +9,4 @@ target/
 .pnpm-store/
 .vite/
 *.pem
-result
-result-*
-.devenv*
-devenv.local.nix
-devenv.local.yaml
-.pre-commit-config.yaml
+mise.local.toml
